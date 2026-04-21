@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SV Fleet Performance Calculator</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --elite: #22c55e;
+            --healthy: #3b82f6;
+            --review: #f59e0b;
+            --crisis: #ef4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 { margin: 0; color: var(--primary); font-size: 1.8rem; }
+        p.subtitle { color: #64748b; margin-top: 5px; }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #475569;
+        }
+
+        input, select {
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .results-panel {
+            background: #f1f5f9;
+            padding: 25px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: sticky;
+            top: 20px;
+        }
+
+        .result-card {
+            text-align: center;
+        }
+
+        .result-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        .result-value {
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 5px 0;
+        }
+
+        .rating-badge {
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .elite { background: #dcfce7; color: #166534; }
+        .healthy { background: #dbeafe; color: #1e40af; }
+        .review { background: #fef3c7; color: #92400e; }
+        .crisis { background: #fee2e2; color: #991b1b; }
+
+        .footer-note {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🚀 SV Capacity Dashboard</h1>
+        <p class="subtitle">Modelled performance and financial output</p>
+    </header>
+
+    <div class="dashboard">
+        <div class="input-grid">
+            <div class="input-group" style="grid-column: span 2;">
+                <label>Site Name</label>
+                <input type="text" id="siteName" value="Adelaide Central CFC SM">
+            </div>
+            
+            <div class="input-group">
+                <label>Total Order Volume</label>
+                <input type="number" id="totalVol" value="1500">
+            </div>
+
+            <div class="input-group">
+                <label>Site Type</label>
+                <select id="siteType">
+                    <option value="Supermarket">Supermarket</option>
+                    <option value="CFC" selected>CFC</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>Weekly SV Cost ($)</label>
+                <input type="number" id="weeklyCost" value="4389">
+            </div>
+
+            <div class="input-group">
+                <label>Vehicle Hours</label>
+                <input type="number" id="hours" value="63">
+            </div>
+
+            <div class="input-group">
+                <label>On-Time Dispatch (%)</label>
+                <input type="number" id="dispatch" value="92" step="1">
+            </div>
+
+            <div class="input-group">
+                <label>Traffic Score (1-10)</label>
+                <input type="number" id="traffic" value="9" min="1" max="10">
+            </div>
+
+            <div class="input-group">
+                <label>Catchment Size (sq km)</label>
+                <input type="number" id="catchment" value="78">
+            </div>
+
+            <div class="input-group">
+                <label>Doorstep Mins</label>
+                <input type="number" id="doorstep" value="2.7" step="0.1">
+            </div>
+
+            <div class="input-group" style="grid-column: span 2;">
+                <label>Volume Smoothness (Over 2.0 = Reduced Efficiency)</label>
+                <input type="number" id="smoothness" value="2.04" step="0.01">
+            </div>
+        </div>
+
+        <div class="results-panel">
+            <div class="result-card">
+                <div class="result-label">Modelled SV Orders</div>
+                <div class="result-value" id="resOrders">0</div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-label">Modelled Drop Cost</div>
+                <div class="result-value" id="resCost">$0.00</div>
+            </div>
+
+            <div id="resRating" class="rating-badge">
+                Calculating...
+            </div>
+
+            <div class="footer-note">
+                Calculations based on 6.5 base order rate per hour adjusted for operational friction.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const inputs = ['totalVol', 'dispatch', 'siteType', 'weeklyCost', 'hours', 'traffic', 'catchment', 'doorstep', 'smoothness'];
+
+    function calculate() {
+        const val = (id) => parseFloat(document.getElementById(id).value) || 0;
+        
+        const totalVol = val('totalVol');
+        const dispatch = val('dispatch') / 100;
+        const siteType = document.getElementById('siteType').value;
+        const weeklyCost = val('weeklyCost');
+        const hours = val('hours');
+        const traffic = val('traffic');
+        const catchment = val('catchment');
+        const doorstep = val('doorstep');
+        const smoothness = val('smoothness');
+
+        // The Formula Logic
+        const cfcBonus = siteType === 'CFC' ? 1.1 : 1;
+        const smoothnessPenalty = smoothness > 2 ? (smoothness - 2) * 0.5 : 0;
+        
+        const capacity = (hours * 6.5) * Math.pow(dispatch, 0.1) * cfcBonus;
+        const friction = 1 + (doorstep / 25) + (catchment / 180) + (traffic / 18) + smoothnessPenalty;
+        
+        const modelledOrders = Math.min(totalVol, Math.round(capacity / friction));
+        const dropCost = weeklyCost / modelledOrders;
+
+        // Update UI
+        document.getElementById('resOrders').innerText = modelledOrders;
+        document.getElementById('resCost').innerText = '$' + dropCost.toFixed(2);
+
+        // Update Rating
+        const ratingBox = document.getElementById('resRating');
+        ratingBox.className = 'rating-badge'; // reset classes
+
+        if (dropCost < 13) {
+            ratingBox.innerText = '🔥 Elite Performance';
+            ratingBox.classList.add('elite');
+        } else if (dropCost < 16) {
+            ratingBox.innerText = '✅ Healthy';
+            ratingBox.classList.add('healthy');
+        } else if (dropCost < 20) {
+            ratingBox.innerText = '⚠️ Review Friction';
+            ratingBox.classList.add('review');
+        } else {
+            ratingBox.innerText = '🚨 Efficiency Crisis';
+            ratingBox.classList.add('crisis');
+        }
+    }
+
+    // Attach listeners to all inputs
+    inputs.forEach(id => {
+        document.getElementById(id).addEventListener('input', calculate);
+    });
+
+    // Initial calculation
+    calculate();
+</script>
+
+</body>
+</html>
